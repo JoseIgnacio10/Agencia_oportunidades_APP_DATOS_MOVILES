@@ -60,6 +60,6 @@ class EventosScreenTest {
 
         composeRule.onNodeWithText("Catálogo de eventos").assertIsDisplayed()
         composeRule.onNodeWithText("Feria Corporativa Santiago").assertIsDisplayed()
-        composeRule.onNodeWithText("Nuevo evento").assertIsDisplayed()
+        composeRule.onNodeWithText("Nuevo evento", useUnmergedTree = true).assertIsDisplayed()
     }
 }
