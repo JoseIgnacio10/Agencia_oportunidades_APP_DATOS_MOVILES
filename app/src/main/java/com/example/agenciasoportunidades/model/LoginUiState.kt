@@ -15,4 +15,8 @@ data class LoginUiState(
 
     val esActivaciones: Boolean
         get() = usuarioPerfil == "Gestión de activaciones"
+
+    // Rol nuevo
+    val esAdministrador: Boolean
+        get() = usuarioPerfil == "Administrador"
 }

@@ -16,11 +16,15 @@ import com.example.agenciasoportunidades.ui.screens.FeriadosScreen
 import com.example.agenciasoportunidades.ui.screens.FormularioScreen
 import com.example.agenciasoportunidades.ui.screens.ListaScreen
 import com.example.agenciasoportunidades.ui.screens.LoginScreen
+import com.example.agenciasoportunidades.ui.screens.PerfilScreen
 import com.example.agenciasoportunidades.ui.screens.QrScannerScreen
+import com.example.agenciasoportunidades.ui.screens.RecuperarClaveScreen
+import com.example.agenciasoportunidades.ui.screens.RegistroScreen
 import com.example.agenciasoportunidades.viewmodel.EventoViewModel
 import com.example.agenciasoportunidades.viewmodel.FeriadoViewModel
 import com.example.agenciasoportunidades.viewmodel.LoginViewModel
 import com.example.agenciasoportunidades.viewmodel.OportunidadViewModel
+import com.example.agenciasoportunidades.viewmodel.UsuarioViewModel
 
 @Composable
 fun AppNavigation() {
@@ -30,6 +34,7 @@ fun AppNavigation() {
     val oportunidadViewModel: OportunidadViewModel = viewModel()
     val eventoViewModel: EventoViewModel = viewModel()
     val feriadoViewModel: FeriadoViewModel = viewModel()
+    val usuarioViewModel: UsuarioViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -122,6 +127,49 @@ fun AppNavigation() {
             }
         ) {
             DetalleScreen(navController, oportunidadViewModel, loginViewModel)
+        }
+
+        // Usuarios
+        composable(
+            route = "registro",
+            enterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(350)) +
+                        fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(350)) +
+                        fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            RegistroScreen(navController, usuarioViewModel)
+        }
+
+        composable(
+            route = "recuperar_clave",
+            enterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(350)) +
+                        fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(350)) +
+                        fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            RecuperarClaveScreen(navController, usuarioViewModel)
+        }
+
+        composable(
+            route = "perfil",
+            enterTransition = {
+                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(350)) +
+                        fadeIn(animationSpec = tween(350))
+            },
+            exitTransition = {
+                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(350)) +
+                        fadeOut(animationSpec = tween(350))
+            }
+        ) {
+            PerfilScreen(navController, usuarioViewModel, loginViewModel)
         }
     }
 }

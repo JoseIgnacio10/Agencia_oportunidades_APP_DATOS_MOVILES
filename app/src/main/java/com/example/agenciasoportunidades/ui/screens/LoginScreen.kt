@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -207,6 +208,17 @@ fun LoginScreen(
         ) {
             Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null)
             Text("  Ingresar")
+        }
+
+        // Registro
+        TextButton(
+            onClick = { navController.navigate("registro") },
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            Text("Crear cuenta")
+        }
+        TextButton(onClick = { navController.navigate("recuperar_clave") }) {
+            Text("¿Olvidaste tu contraseña?")
         }
     }
 }

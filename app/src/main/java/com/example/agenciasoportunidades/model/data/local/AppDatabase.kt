@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ActivacionEntity::class,
         ResultadoEntity::class
     ],
-    version = 5
+    version = 6
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun oportunidadDao(): OportunidadDao
@@ -37,6 +37,11 @@ abstract class AppDatabase : RoomDatabase() {
                     "('Ejecutivo Demo', 'ejecutivo@agenciaficticia.cl', 'Agencia2026', 'Ejecutivo comercial'), " +
                     "('Supervisor Demo', 'supervisor@agenciaficticia.cl', 'Agencia2026', 'Supervisor comercial'), " +
                     "('Activaciones Demo', 'activaciones@agenciaficticia.cl', 'Agencia2026', 'Gestión de activaciones')"
+
+        // Rol nuevo
+        private const val INSERTAR_ADMINISTRADOR_DEMO =
+            "INSERT OR IGNORE INTO usuarios (nombre, correo, clave, perfil) VALUES " +
+                    "('Administrador Demo', 'admin@agenciaficticia.cl', 'Agencia2026', 'Administrador')"
 
         private val MIGRACION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -102,9 +107,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Rol nuevo
+        private val MIGRACION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(INSERTAR_ADMINISTRADOR_DEMO)
+            }
+        }
+
         private val precargarUsuario = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(INSERTAR_USUARIOS_DEMO)
+                db.execSQL(INSERTAR_ADMINISTRADOR_DEMO)
             }
         }
 
@@ -115,7 +128,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "agencia_database"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
                     .addCallback(precargarUsuario)
                     .build()
                 INSTANCE = instance

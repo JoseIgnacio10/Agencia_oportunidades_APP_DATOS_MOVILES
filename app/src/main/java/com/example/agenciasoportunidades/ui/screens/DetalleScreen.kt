@@ -123,7 +123,7 @@ fun DetalleScreen(
                     }
                 }
 
-                if (sesion.esSupervisor) {
+                if (sesion.esSupervisor || sesion.esAdministrador) {
                     HorizontalDivider()
                     Text("Gestionar estado", style = MaterialTheme.typography.titleMedium)
                     ESTADOS.forEach { estado ->
@@ -148,7 +148,7 @@ fun DetalleScreen(
                 HorizontalDivider()
                 SeccionGestionesDetalle(
                     gestiones = gestiones,
-                    puedeRegistrar = sesion.esEjecutivo || sesion.esSupervisor,
+                    puedeRegistrar = sesion.esEjecutivo || sesion.esSupervisor || sesion.esAdministrador,
                     usuarioNombre = sesion.usuarioNombre.orEmpty(),
                     onRegistrarGestion = viewModel::registrarGestion
                 )

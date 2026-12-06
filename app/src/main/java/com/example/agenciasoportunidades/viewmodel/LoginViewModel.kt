@@ -89,4 +89,9 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
     fun cerrarSesion() {
         _estado.value = LoginUiState()
     }
+
+    // Perfil
+    fun actualizarNombre(nombre: String) {
+        _estado.update { it.copy(usuarioNombre = nombre) }
+    }
 }

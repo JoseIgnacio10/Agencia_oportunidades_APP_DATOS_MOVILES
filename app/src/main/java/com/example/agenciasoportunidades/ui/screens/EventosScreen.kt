@@ -80,7 +80,7 @@ fun EventosScreen(
             )
         },
         floatingActionButton = {
-            if (sesion.esSupervisor) {
+            if (sesion.esSupervisor || sesion.esAdministrador) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         viewModel.nuevoEvento()
@@ -139,7 +139,7 @@ fun EventosScreen(
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (sesion.esSupervisor) {
+                                if (sesion.esSupervisor || sesion.esAdministrador) {
                                     IconButton(onClick = {
                                         viewModel.editarEvento(evento)
                                         navController.navigate("evento_formulario")

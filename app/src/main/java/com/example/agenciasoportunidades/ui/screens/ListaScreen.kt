@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -68,7 +69,7 @@ fun ListaScreen(
     val oportunidades by viewModel.oportunidades.collectAsState()
     val busqueda by viewModel.busqueda.collectAsState()
     val sesion by loginViewModel.estado.collectAsState()
-    val puedeGestionar = sesion.esEjecutivo || sesion.esSupervisor
+    val puedeGestionar = sesion.esEjecutivo || sesion.esSupervisor || sesion.esAdministrador
     val listaMostrada = if (sesion.esActivaciones) {
         oportunidades.filter { it.estado == "Confirmada" }
     } else {
@@ -116,6 +117,9 @@ fun ListaScreen(
                     }) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
                     }
+                    IconButton(onClick = { navController.navigate("perfil") }) {
+                        Icon(Icons.Filled.AccountCircle, contentDescription = "Mi perfil")
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -123,7 +127,7 @@ fun ListaScreen(
             )
         },
         floatingActionButton = {
-            if (sesion.esEjecutivo) {
+            if (sesion.esEjecutivo || sesion.esAdministrador) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         viewModel.nuevaOportunidad()
