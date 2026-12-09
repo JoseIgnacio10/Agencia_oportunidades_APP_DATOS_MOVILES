@@ -470,4 +470,44 @@ class OportunidadViewModel(app: Application) : AndroidViewModel(app) {
         }
         return true
     }
+
+    // Restricciones
+    val tiposPublico = listOf("Adultos", "Familiar", "Infantil")
+
+    val restriccionesDisponibles = listOf(
+        "Sin alcohol",
+        "Música apta para todo público",
+        "Sin tabaco ni vapeo",
+        "Supervisión de un adulto responsable"
+    )
+
+    val evaluaciones = listOf("Exitoso", "Regular", "Con problemas")
+
+    fun restriccionesObligatorias(tipoPublico: String): List<String> = when (tipoPublico) {
+        "Infantil" -> restriccionesDisponibles
+        "Familiar" -> restriccionesDisponibles.take(3)
+        else -> emptyList()
+    }
+
+    fun guardarRestricciones(tipoPublico: String, seleccionadas: List<String>): Boolean {
+        val actual = _activacion.value ?: return false
+        if (actual.estado != "Programada" || tipoPublico !in tiposPublico) return false
+        val obligatorias = restriccionesObligatorias(tipoPublico)
+        val restricciones = restriccionesDisponibles.filter { it in seleccionadas || it in obligatorias }
+        viewModelScope.launch {
+            activacionDao.actualizar(
+                actual.copy(tipoPublico = tipoPublico, restricciones = restricciones.joinToString(", "))
+            )
+        }
+        return true
+    }
+
+    fun guardarEvaluacion(evaluacion: String, detalle: String): Boolean {
+        val actual = _resultado.value ?: return false
+        if (evaluacion !in evaluaciones || detalle.isBlank()) return false
+        viewModelScope.launch {
+            resultadoDao.actualizar(actual.copy(evaluacion = evaluacion, detalle = detalle.trim()))
+        }
+        return true
+    }
 }

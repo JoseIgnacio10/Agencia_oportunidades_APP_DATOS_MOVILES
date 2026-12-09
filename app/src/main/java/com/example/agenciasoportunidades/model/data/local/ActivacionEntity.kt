@@ -10,5 +10,7 @@ data class ActivacionEntity(
     val oportunidadId: Int,
     val fecha: String,
     val responsable: String,
-    val estado: String
+    val estado: String,
+    val tipoPublico: String = "",
+    val restricciones: String = ""
 )

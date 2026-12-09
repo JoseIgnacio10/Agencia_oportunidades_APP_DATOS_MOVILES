@@ -3,6 +3,7 @@ package com.example.agenciasoportunidades.model.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,4 +14,8 @@ interface ResultadoDao {
 
     @Insert
     suspend fun insertar(resultado: ResultadoEntity)
+
+    // Evaluación
+    @Update
+    suspend fun actualizar(resultado: ResultadoEntity)
 }

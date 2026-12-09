@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
@@ -537,6 +539,27 @@ private fun SeccionFoto(
         if (concedido) abrirCamara()
     }
 
+    // Galería
+    var errorGaleria by rememberSaveable { mutableStateOf(false) }
+
+    val elegirDeGaleria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            val carpeta = File(context.filesDir, "fotos").apply { mkdirs() }
+            val fecha = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+            val archivo = File(carpeta, "GALERIA_$fecha.jpg")
+            try {
+                context.contentResolver.openInputStream(uri)?.use { entrada ->
+                    archivo.outputStream().use { salida -> entrada.copyTo(salida) }
+                }
+                errorGaleria = false
+                onFotoTomada(archivo.absolutePath)
+            } catch (e: Exception) {
+                archivo.delete()
+                errorGaleria = true
+            }
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         Text("Foto de evidencia (opcional)", style = MaterialTheme.typography.titleSmall)
 
@@ -561,6 +584,28 @@ private fun SeccionFoto(
                 Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Text(
                     text = "  Sin permiso de cámara no se puede tomar la foto. Puedes guardar la oportunidad sin foto o volver a intentarlo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        OutlinedButton(
+            onClick = {
+                errorGaleria = false
+                elegirDeGaleria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+            Text("  Elegir de la galería")
+        }
+
+        if (errorGaleria) {
+            Row {
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Text(
+                    text = "  No se pudo cargar la imagen de la galería. Intenta con otra.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )

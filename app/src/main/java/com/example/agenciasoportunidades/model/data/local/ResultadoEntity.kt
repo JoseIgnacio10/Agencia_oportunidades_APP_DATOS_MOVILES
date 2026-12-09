@@ -10,5 +10,7 @@ data class ResultadoEntity(
     val activacionId: Int,
     val asistentesReales: Int,
     val leads: Int,
-    val comentario: String
+    val comentario: String,
+    val evaluacion: String = "",
+    val detalle: String = ""
 )

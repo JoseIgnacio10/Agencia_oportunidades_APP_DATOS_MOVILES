@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ActivacionEntity::class,
         ResultadoEntity::class
     ],
-    version = 6
+    version = 7
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun oportunidadDao(): OportunidadDao
@@ -114,6 +114,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Restricciones
+        private val MIGRACION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE activaciones ADD COLUMN tipoPublico TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE activaciones ADD COLUMN restricciones TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE resultados ADD COLUMN evaluacion TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE resultados ADD COLUMN detalle TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         private val precargarUsuario = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(INSERTAR_USUARIOS_DEMO)
@@ -128,7 +138,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "agencia_database"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
                     .addCallback(precargarUsuario)
                     .build()
                 INSTANCE = instance

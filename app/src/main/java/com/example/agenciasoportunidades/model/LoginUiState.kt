@@ -19,4 +19,8 @@ data class LoginUiState(
     // Rol nuevo
     val esAdministrador: Boolean
         get() = usuarioPerfil == "Administrador"
+
+    // Roles
+    val rol: Rol?
+        get() = Rol.desdePerfil(usuarioPerfil)
 }

@@ -69,8 +69,8 @@ fun ListaScreen(
     val oportunidades by viewModel.oportunidades.collectAsState()
     val busqueda by viewModel.busqueda.collectAsState()
     val sesion by loginViewModel.estado.collectAsState()
-    val puedeGestionar = sesion.esEjecutivo || sesion.esSupervisor || sesion.esAdministrador
-    val listaMostrada = if (sesion.esActivaciones) {
+    val puedeGestionar = sesion.rol?.puedeEditarOportunidades() == true
+    val listaMostrada = if (sesion.rol?.soloVeConfirmadas() == true) {
         oportunidades.filter { it.estado == "Confirmada" }
     } else {
         oportunidades
@@ -127,7 +127,7 @@ fun ListaScreen(
             )
         },
         floatingActionButton = {
-            if (sesion.esEjecutivo || sesion.esAdministrador) {
+            if (sesion.rol?.puedeCrearOportunidades() == true) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         viewModel.nuevaOportunidad()

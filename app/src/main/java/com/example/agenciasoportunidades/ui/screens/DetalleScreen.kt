@@ -19,10 +19,12 @@ import androidx.compose.material.icons.filled.AddComment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -123,7 +125,7 @@ fun DetalleScreen(
                     }
                 }
 
-                if (sesion.esSupervisor || sesion.esAdministrador) {
+                if (sesion.rol?.puedeCambiarEstado() == true) {
                     HorizontalDivider()
                     Text("Gestionar estado", style = MaterialTheme.typography.titleMedium)
                     ESTADOS.forEach { estado ->
@@ -148,7 +150,7 @@ fun DetalleScreen(
                 HorizontalDivider()
                 SeccionGestionesDetalle(
                     gestiones = gestiones,
-                    puedeRegistrar = sesion.esEjecutivo || sesion.esSupervisor || sesion.esAdministrador,
+                    puedeRegistrar = sesion.rol?.puedeRegistrarGestiones() == true,
                     usuarioNombre = sesion.usuarioNombre.orEmpty(),
                     onRegistrarGestion = viewModel::registrarGestion
                 )
@@ -167,6 +169,29 @@ fun DetalleScreen(
                         onMarcarRealizada = viewModel::marcarActivacionRealizada,
                         onRegistrarResultado = viewModel::registrarResultado
                     )
+                }
+
+                // Restricciones
+                val activacionActual = activacion
+                if (mostrarActivacion && activacionActual != null) {
+                    SeccionRestricciones(
+                        activacion = activacionActual,
+                        puedeEditar = sesion.rol?.puedeGestionarActivaciones() == true,
+                        tiposPublico = viewModel.tiposPublico,
+                        restriccionesDisponibles = viewModel.restriccionesDisponibles,
+                        obligatorias = viewModel::restriccionesObligatorias,
+                        onGuardar = viewModel::guardarRestricciones
+                    )
+
+                    val resultadoActual = resultado
+                    if (resultadoActual != null) {
+                        SeccionEvaluacion(
+                            resultado = resultadoActual,
+                            puedeEditar = sesion.rol?.puedeGestionarActivaciones() == true,
+                            evaluaciones = viewModel.evaluaciones,
+                            onGuardar = viewModel::guardarEvaluacion
+                        )
+                    }
                 }
             }
         }
@@ -488,6 +513,199 @@ private fun SeccionActivacionDetalle(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionRestricciones(
+    activacion: ActivacionEntity,
+    puedeEditar: Boolean,
+    tiposPublico: List<String>,
+    restriccionesDisponibles: List<String>,
+    obligatorias: (String) -> List<String>,
+    onGuardar: (String, List<String>) -> Boolean
+) {
+    val guardadas = activacion.restricciones.split(", ").filter { it.isNotBlank() }
+    var tipoPublico by remember(activacion.id) { mutableStateOf(activacion.tipoPublico) }
+    var seleccionadas by remember(activacion.id) { mutableStateOf(guardadas) }
+    var mensaje by remember { mutableStateOf<String?>(null) }
+    var esError by remember { mutableStateOf(false) }
+    val editable = puedeEditar && activacion.estado == "Programada"
+    val obligatoriasActuales = obligatorias(tipoPublico)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("  Restricciones del evento", style = MaterialTheme.typography.titleSmall)
+            }
+
+            if (editable) {
+                Text("Tipo de público *", style = MaterialTheme.typography.labelLarge)
+                Row {
+                    tiposPublico.forEach { tipo ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable {
+                                tipoPublico = tipo
+                                mensaje = null
+                            }
+                        ) {
+                            RadioButton(
+                                selected = tipoPublico == tipo,
+                                onClick = {
+                                    tipoPublico = tipo
+                                    mensaje = null
+                                }
+                            )
+                            Text(tipo)
+                        }
+                    }
+                }
+
+                restriccionesDisponibles.forEach { restriccion ->
+                    val esObligatoria = restriccion in obligatoriasActuales
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = esObligatoria || restriccion in seleccionadas,
+                            enabled = !esObligatoria,
+                            onCheckedChange = { marcada ->
+                                seleccionadas = if (marcada) seleccionadas + restriccion else seleccionadas - restriccion
+                                mensaje = null
+                            }
+                        )
+                        Text(restriccion)
+                    }
+                }
+
+                if (obligatoriasActuales.isNotEmpty()) {
+                    Text(
+                        text = "Las restricciones bloqueadas son obligatorias para público $tipoPublico.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                mensaje?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (esError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        esError = !onGuardar(tipoPublico, seleccionadas)
+                        mensaje = if (esError) "Elige el tipo de público del evento" else "Restricciones guardadas"
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Guardar restricciones")
+                }
+            } else if (activacion.tipoPublico.isBlank()) {
+                Text(
+                    text = "Sin restricciones definidas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text("Tipo de público: ${activacion.tipoPublico}")
+                if (guardadas.isEmpty()) {
+                    Text("Sin restricciones para este público")
+                } else {
+                    guardadas.forEach { Text("• $it") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionEvaluacion(
+    resultado: ResultadoEntity,
+    puedeEditar: Boolean,
+    evaluaciones: List<String>,
+    onGuardar: (String, String) -> Boolean
+) {
+    var evaluacion by remember(resultado.id) { mutableStateOf("") }
+    var detalle by remember(resultado.id) { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    if (resultado.evaluacion.isNotBlank()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text("Evaluación del evento", style = MaterialTheme.typography.titleSmall)
+                Text("Resultado: ${resultado.evaluacion}", fontWeight = FontWeight.Bold)
+                Text("Asistentes reales: ${resultado.asistentesReales}")
+                Text("Cómo salió: ${resultado.detalle}")
+            }
+        }
+    } else if (puedeEditar) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Evaluar el evento", style = MaterialTheme.typography.titleSmall)
+                Row {
+                    evaluaciones.forEach { opcion ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable {
+                                evaluacion = opcion
+                                error = null
+                            }
+                        ) {
+                            RadioButton(
+                                selected = evaluacion == opcion,
+                                onClick = {
+                                    evaluacion = opcion
+                                    error = null
+                                }
+                            )
+                            Text(opcion, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = detalle,
+                    onValueChange = {
+                        detalle = it
+                        error = null
+                    },
+                    label = { Text("¿Cómo salió el evento? *") },
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = {
+                        if (!onGuardar(evaluacion, detalle)) {
+                            error = "Elige una evaluación y describe cómo salió el evento"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Guardar evaluación")
                 }
             }
         }
