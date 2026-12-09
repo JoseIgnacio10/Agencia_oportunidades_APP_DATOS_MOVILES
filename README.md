@@ -17,15 +17,30 @@ Asignatura: DSY1105 Desarrollo de Aplicaciones Móviles, Duoc UC.
 
 ## Funcionalidades
 
-**Login y perfiles** (Room, tabla `usuarios`)
+**Cuentas de usuario** (Room, tabla `usuarios`)
+- Inicio de sesión con validación de correo y clave.
+- Registro de usuarios: nombre, correo, clave con confirmación y perfil. Si el correo ya existe, la app avisa en vez de cerrarse.
+- Recuperación de contraseña: se confirma el correo y el nombre de la cuenta y se define una clave nueva.
+- Mi perfil: cambiar el nombre y la clave del usuario que inició sesión.
+
+**Perfiles** (4 roles con permisos distintos)
 - Ejecutivo comercial: crea, edita y elimina oportunidades, registra el contacto y las gestiones.
 - Supervisor comercial: revisa las oportunidades, cambia el estado (Pendiente, En gestión, Confirmada, Descartada), registra gestiones y administra el catálogo de eventos.
-- Gestión de activaciones: ve solo las oportunidades confirmadas, programa la activación, la marca como realizada y registra el resultado.
+- Gestión de activaciones: ve solo las oportunidades confirmadas, programa la activación, define sus restricciones, la marca como realizada y registra el resultado.
+- Administrador: tiene los permisos del ejecutivo y del supervisor juntos.
+
+Los permisos están en `model/Rol.kt`: una `sealed class` donde cada perfil hereda de `Rol` y sobrescribe lo que puede hacer, y las pantallas le preguntan al rol (por ejemplo `rol.puedeCrearOportunidades()`) en vez de comparar el perfil a mano.
 
 **Oportunidades** (Room)
 - Formulario con validaciones, fecha con formato automático, organización desde una lista y datos del contacto.
-- Foto de evidencia con la cámara (CameraX) y carga de datos desde un código QR (ML Kit).
+- Foto de evidencia con la cámara (CameraX) o elegida desde la galería con el selector de fotos de Android, que no pide permisos extra.
+- Carga de datos desde un código QR (ML Kit).
 - Lista con búsqueda y pantalla de detalle con contacto, seguimiento de gestiones, activación y resultado.
+
+**Activaciones** (Room)
+- Restricciones del evento según el tipo de público. Para público infantil son obligatorias todas (sin alcohol, música apta para todo público, sin tabaco ni vapeo y supervisión de un adulto); para público familiar, las tres primeras. Las obligatorias quedan marcadas y no se pueden quitar.
+- Resultado de la activación con asistentes reales, leads y comentario.
+- Evaluación del evento (Exitoso, Regular o Con problemas) con el detalle de cómo salió.
 
 **Catálogo de eventos** (microservicio propio)
 - Listar, crear, editar y eliminar eventos desde la app. Los datos se guardan en MongoDB Atlas a través del microservicio en Spring Boot.
@@ -35,7 +50,7 @@ Asignatura: DSY1105 Desarrollo de Aplicaciones Móviles, Duoc UC.
 
 ## Base de datos local (Room)
 
-Tablas: `usuarios`, `oportunidades`, `organizaciones`, `contactos`, `gestiones`, `activaciones`, `resultados`. La base está en la versión 5 y tiene migraciones de la 1 a la 5, así que al actualizar la app no se pierden los datos.
+Tablas: `usuarios`, `oportunidades`, `organizaciones`, `contactos`, `gestiones`, `activaciones`, `resultados`. La base está en la versión 7 y tiene migraciones de la 1 a la 7, así que al actualizar la app no se pierden los datos. La 6 agrega el usuario administrador y la 7 agrega el tipo de público y las restricciones a `activaciones`, y la evaluación y el detalle a `resultados`.
 
 ## Endpoints utilizados
 
@@ -62,11 +77,11 @@ Las dos se consumen con Retrofit (`remote/RetrofitInstance.kt`), cada una con su
 ```
 app/src/main/java/com/example/agenciasoportunidades/
 ├── MainActivity.kt
-├── model/                 UiState, errores y modelos de la API
+├── model/                 UiState, errores, modelos de la API y Rol
 │   └── data/local/        Room: AppDatabase, entidades y DAO
 ├── remote/                Retrofit: ApiService, FeriadoService, RetrofitInstance
 ├── repository/            EventoRepository, FeriadoRepository
-├── viewmodel/             Login, Oportunidad, Evento y Feriado
+├── viewmodel/             Login, Usuario, Oportunidad, Evento y Feriado
 ├── navigation/            AppNavigation
 └── ui/
     ├── screens/           Pantallas en Compose
@@ -87,8 +102,11 @@ Arquitectura MVVM: la pantalla observa el `StateFlow` del ViewModel, el ViewMode
 | Ejecutivo comercial | ejecutivo@agenciaficticia.cl | Agencia2026 |
 | Supervisor comercial | supervisor@agenciaficticia.cl | Agencia2026 |
 | Gestión de activaciones | activaciones@agenciaficticia.cl | Agencia2026 |
+| Administrador | admin@agenciaficticia.cl | Agencia2026 |
 
-Para probar el flujo completo: crear una oportunidad con el ejecutivo, confirmarla con el supervisor y después entrar con activaciones.
+También se puede crear una cuenta nueva desde "Crear cuenta" en la pantalla de inicio.
+
+Para probar el flujo completo: crear una oportunidad con el ejecutivo, confirmarla con el supervisor y después entrar con activaciones para programar la activación, definir las restricciones, registrar el resultado y evaluar el evento.
 
 ## Pruebas unitarias
 
@@ -108,7 +126,7 @@ gradlew testDebugUnitTest
 gradlew connectedDebugAndroidTest
 ```
 
-El segundo necesita el emulador abierto.
+El segundo necesita el emulador abierto. Las pruebas de interfaz usan Espresso 3.7.0 para que funcionen en el emulador que trae Android Studio por defecto (Android 17); con la versión anterior fallaban ahí.
 
 ## APK firmado y llave
 
